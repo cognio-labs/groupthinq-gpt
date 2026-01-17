@@ -378,6 +378,7 @@ select:focus {
   background: #fff;
   border: 1px solid rgba(20, 20, 20, 0.08);
   overflow: hidden;
+  cursor: pointer;
 }
 
 .agentCard h4 {
@@ -414,10 +415,57 @@ select:focus {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+  overflow-y: auto;
 }
 
 .agentCard:hover .agentOverlay {
   opacity: 1;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.5);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  padding: 20px;
+}
+
+.modalCard {
+  width: min(92vw, 720px);
+  background: #fff;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 12px;
+  max-height: 85vh;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modalClose {
+  border: 1px solid rgba(22, 22, 22, 0.2);
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.modalBody {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 6px;
 }
 
 .reportBox {
