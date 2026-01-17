@@ -267,6 +267,30 @@ select:focus {
   color: var(--ink-1);
 }
 
+.progressPanel {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.progressBar {
+  height: 10px;
+  background: rgba(22, 22, 22, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+  transition: width 0.2s ease;
+}
+
+.progressList {
+  display: grid;
+  gap: 4px;
+}
+
 .flowList {
   display: grid;
   gap: 10px;
@@ -364,6 +388,19 @@ select:focus {
 .agentScore {
   font-weight: 700;
   color: var(--accent-1);
+}
+
+.agentMeta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.agentSnippet {
+  font-size: 0.85rem;
+  color: var(--ink-1);
+  margin-top: 6px;
+  line-height: 1.3;
 }
 
 .agentOverlay {

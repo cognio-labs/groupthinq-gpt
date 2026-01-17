@@ -9,6 +9,7 @@ import {
   expectedFromPmf,
   sampleFromPmf
 } from "@/lib/ssr";
+import { buildInsights } from "@/lib/insights";
 import { SimulationInput, SimulationResult } from "@/lib/types";
 
 const OPENROUTER_BASE_URL =
@@ -310,6 +311,7 @@ export async function POST(request: Request) {
     mean: stats.sum / stats.count
   }));
 
+  const insights = buildInsights(agents);
   const result: SimulationResult = {
     summary: {
       mean,
@@ -322,6 +324,7 @@ export async function POST(request: Request) {
     correlations,
     modelBreakdown,
     agents,
+    insights,
     report: "",
     anchorSetsUsed: ANCHOR_SETS.length
   };

@@ -51,6 +51,14 @@ Aggregation & Insight Generation
 - High intent (rating >= 4): ${(result.summary.highIntentPct * 100).toFixed(1)}%
 - Trait correlations with rating:\n${traitLines}
 
+Qualitative Consensus
+- Summary: ${result.insights.summary}
+- Positive themes: ${result.insights.positiveThemes.join(", ") || "n/a"}
+- Negative themes: ${result.insights.negativeThemes.join(", ") || "n/a"}
+- Representative praise: ${result.insights.representativePraise ?? "n/a"}
+- Representative complaint: ${result.insights.representativeComplaint ?? "n/a"}
+- Recommendations: ${result.insights.recommendations.join(" ") || "n/a"}
+
 Interpretation
 - Higher mean scores indicate stronger demographic preference.
 - Trait correlations indicate which personality dimensions drive or suppress intent.

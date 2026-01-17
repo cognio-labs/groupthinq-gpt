@@ -29,8 +29,17 @@ export default function HomePage() {
   );
   const [useLlmResponses, setUseLlmResponses] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [stimulusUsed, setStimulusUsed] = useState<string | null>(null);
+  const [progressPct, setProgressPct] = useState(0);
+  const [progressMessage, setProgressMessage] = useState<string | null>(null);
+  const [progressSteps, setProgressSteps] = useState<string[]>([]);
+  const [partialSummary, setPartialSummary] = useState<{
+    mean: number;
+    highIntentPct: number;
+    processed: number;
+  } | null>(null);
 
   const allocationTotal = useMemo(
     () => modelAllocations.reduce((sum, item) => sum + item.count, 0),
@@ -71,6 +80,11 @@ export default function HomePage() {
     setLoading(true);
     setResult(null);
     setStimulusUsed(null);
+    setError(null);
+    setProgressPct(0);
+    setProgressMessage("Starting simulation...");
+    setProgressSteps([]);
+    setPartialSummary(null);
 
     const payload = {
       demographicId,
@@ -84,18 +98,61 @@ export default function HomePage() {
     };
 
     try {
-      const response = await fetch("/api/simulate", {
+      const response = await fetch("/api/simulate/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json();
-      setResult(data);
-      setStimulusUsed(data.stimulusUsed ?? null);
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || "Simulation failed");
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("Streaming response not available");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const message = JSON.parse(line);
+          if (message.type === "stage") {
+            setProgressMessage(message.message as string);
+            setProgressSteps((prev) => [...prev, message.message as string]);
+          }
+          if (message.type === "progress") {
+            setProgressPct(message.percent as number);
+          }
+          if (message.type === "partial") {
+            setPartialSummary(message.summary);
+          }
+          if (message.type === "stimulus") {
+            setStimulusUsed(message.stimulus as string);
+          }
+          if (message.type === "result") {
+            setResult(message.result as SimulationResult);
+            setLoading(false);
+          }
+          if (message.type === "error") {
+            setError(message.message as string);
+            setLoading(false);
+          }
+        }
+      }
+      setLoading(false);
     } catch (error) {
+      setError(error instanceof Error ? error.message : "Unknown error");
       setResult(null);
-    } finally {
       setLoading(false);
     }
   };
@@ -276,13 +333,41 @@ export default function HomePage() {
             <span className="panelTag">Output</span>
           </div>
 
-          {!result && (
-            <div className="notice">
-              {loading
-                ? "Processing the population and scoring responses..."
-                : "Run a simulation to populate results."}
+          {!result && !loading && !error && (
+            <div className="notice">Run a simulation to populate results.</div>
+          )}
+
+          {loading && (
+            <div className="progressPanel">
+              <div className="progressBar">
+                <div
+                  className="progressFill"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <div className="helperText">
+                {progressPct}% {progressMessage ? `- ${progressMessage}` : ""}
+              </div>
+              {partialSummary && (
+                <div className="notice">
+                  Partial mean: {partialSummary.mean.toFixed(2)} | High intent:{" "}
+                  {(partialSummary.highIntentPct * 100).toFixed(1)}% | Agents
+                  scored: {partialSummary.processed}
+                </div>
+              )}
+              {progressSteps.length > 0 && (
+                <div className="progressList">
+                  {progressSteps.slice(-5).map((step, index) => (
+                    <div key={`${step}-${index}`} className="helperText">
+                      {step}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
+
+          {error && <div className="notice">{error}</div>}
 
           {result && (
             <div className="resultsGrid">
@@ -317,8 +402,33 @@ export default function HomePage() {
               </div>
 
               <div className="metricCard" style={{ gridColumn: "1 / -1" }}>
+                <h4>Consensus and sentiment</h4>
+                <p className="helperText">{result.insights.summary}</p>
+                <div className="notice">
+                  Positive themes:{" "}
+                  {result.insights.positiveThemes.join(", ") || "n/a"}
+                  <br />
+                  Negative themes:{" "}
+                  {result.insights.negativeThemes.join(", ") || "n/a"}
+                </div>
+                <div className="notice">
+                  Representative praise:{" "}
+                  {result.insights.representativePraise ?? "n/a"}
+                  <br />
+                  Representative complaint:{" "}
+                  {result.insights.representativeComplaint ?? "n/a"}
+                </div>
+                <div className="notice">
+                  Recommendations: {result.insights.recommendations.join(" ")}
+                </div>
+              </div>
+
+              <div className="metricCard" style={{ gridColumn: "1 / -1" }}>
                 <h4>Agent sample (hover for details)</h4>
-                <AgentHoverGrid agents={result.agents} />
+                <AgentHoverGrid
+                  agents={result.agents}
+                  consensus={result.insights.summary}
+                />
               </div>
 
               <div className="metricCard" style={{ gridColumn: "1 / -1" }}>

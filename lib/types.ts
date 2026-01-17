@@ -66,6 +66,16 @@ export type SimulationSummary = {
   responseCount: number;
 };
 
+export type SimulationInsights = {
+  sentiment: { positivePct: number; neutralPct: number; negativePct: number };
+  positiveThemes: string[];
+  negativeThemes: string[];
+  representativePraise: string | null;
+  representativeComplaint: string | null;
+  recommendations: string[];
+  summary: string;
+};
+
 export type TraitCorrelation = {
   trait: keyof Ocean;
   correlation: number;
@@ -77,6 +87,7 @@ export type SimulationResult = {
   correlations: TraitCorrelation[];
   modelBreakdown: { model: string; count: number; mean: number }[];
   agents: Agent[];
+  insights: SimulationInsights;
   report: string;
   anchorSetsUsed: number;
 };
